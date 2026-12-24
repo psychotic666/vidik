@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#faf8ef">
+  <title>Лучший видик ХАЗЯЕВОВ · 2026</title>
+  <meta name="description" content="Выбирай победителя в каждой паре и собери свой топ из 104 роликов ХАЗЯЕВ за 2026 год.">
+  <meta property="og:title" content="Лучший видик ХАЗЯЕВОВ · 2026">
+  <meta property="og:description" content="Какой ролик у тебя на первом месте? Выбирай из 104 видиков и составь свой топ.">
+  <meta property="og:image" content="https://psychotic666.github.io/vidik/assets/previews/3HQJNQcqzzg.jpg">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="ru_RU">
+  <link rel="icon" href="assets/tv.svg">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="results.css">
+  <link rel="stylesheet" href="stats.css">
+  <link rel="stylesheet" href="formats.css">
+  <script defer src="catalog.js"></script>
+  <script defer src="formats.js"></script>
+  <script defer src="tournament.js"></script>
+  <script defer src="classic.js"></script>
+  <script defer src="results.js"></script>
+  <script defer src="stats.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="icon-shows" viewBox="0 0 24 24"><path d="M4 10h17v10H4zM4 10 2 6l17-4 1 4zM7 5l3 3m3-4 3 3M8 10l-2 4m8-4-2 4m8-4-2 4M4 14h17"/></symbol>
+    <symbol id="icon-stack" viewBox="0 0 24 24"><path d="M2 5h20v12H2zM5 21h14"/><path d="M10 9v4l4-2Z" fill="currentColor"/></symbol>
+    <symbol id="icon-chart" viewBox="0 0 24 24"><path d="M3 20v-9h6v9M9 20V4h6v16M15 20v-6h6v6M2 20h20"/></symbol>
+    <symbol id="icon-crown" viewBox="0 0 24 24"><path d="M5 17 2 6l6 5 4-8 4 8 6-5-3 11ZM6 21h12"/></symbol>
+    <symbol id="icon-tree" viewBox="0 0 24 24"><path d="M2 3h6v7H2m20-7h-6v7h6M8 6.5h8M12 7v9M9 16h6v5H9Z"/></symbol>
+    <symbol id="icon-share" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="18" cy="19" r="3"/><circle cx="5" cy="12" r="3"/><path d="m8 10.5 7-4M8 13.5l7 4"/></symbol>
+    <symbol id="icon-link" viewBox="0 0 24 24"><path d="m10 14 4-4M8 10l-3 3a4.25 4.25 0 0 0 6 6l3-3M10 8l3-3a4.25 4.25 0 0 1 6 6l-3 3"/></symbol>
+    <symbol id="icon-cup" viewBox="0 0 24 24"><path d="M6 3h12v5c0 5-2.7 8-6 8S6 13 6 8ZM6 5H2c0 5 1 7 5 7m11-7h4c0 5-1 7-5 7m-5 4v5m-4 0h8"/></symbol>
+    <symbol id="icon-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 4.5 2.6C12.4 12.2 12 13 12 14m0 3v.1"/></symbol>
+    <symbol id="icon-audio" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zM16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></symbol>
+    <symbol id="icon-mute" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zM16 9l6 6m0-6-6 6"/></symbol>
+    <symbol id="icon-undo" viewBox="0 0 24 24"><path d="m8 4-6 6 6 6M2 10h12c5 0 7 3 7 6s-2 5-2 5"/></symbol>
+    <symbol id="icon-skip" viewBox="0 0 24 24"><path d="m5 5 7 7-7 7m8-14 7 7-7 7"/></symbol>
+    <symbol id="icon-close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+    <symbol id="icon-youtube" viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" stroke="none" d="M12 3.5c-10.8 0-11.7.5-11.7 8.5s.9 8.5 11.7 8.5 11.7-.5 11.7-8.5S22.8 3.5 12 3.5Zm-2.4 4.8v7.4l6.5-3.7Z"/></symbol>
+    <symbol id="icon-left" viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></symbol>
+    <symbol id="icon-right" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></symbol>
+    <symbol id="icon-again" viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6"/></symbol>
+    <symbol id="icon-down" viewBox="0 0 24 24"><path d="M12 2v13m-5-5 5 5 5-5M3 16v5h18v-5"/></symbol>
+  </svg>
+  <header>
+    <div class="brand"><img src="assets/tv.svg" alt="" width="56" height="51"><b>ВИДИК</b></div>
+    <nav>
+      <button id="rules" aria-label="Как играть"><svg><use href="#icon-help"/></svg><span>Как играть</span></button>
+      <button id="sound" class="round" aria-label="Выключить звук"><svg><use href="#icon-audio"/></svg></button>
+      <button id="globalTop"><svg aria-hidden="true"><use href="#icon-chart"/></svg>Общий топ</button>
+      <button id="top" class="yellow"><svg><use href="#icon-cup"/></svg>Мой топ</button>
+    </nav>
+  </header>
+  <main>
+    <section class="headline">
+      <h1>Лучший <span id="subject">видик</span> <em>Хазяевов<svg viewBox="0 0 400 21" preserveAspectRatio="none" aria-hidden="true"><path d="M3 15Q110-2 278 3T398 11Q206 3 3 20Q-2 19 3 15M64 20Q224 4 350 13Q369 18 347 17Q250 12 64 21"/></svg></em></h1>
+      <span class="year">2026</span>
+      <div id="modes" role="group" aria-label="Режим игры">
+        <button id="hill" aria-pressed="true"><svg><use href="#icon-crown"/></svg>Царь горы</button>
+        <button id="classic" aria-pressed="false"><svg><use href="#icon-tree"/></svg>Классика</button>
+        <button id="formats" aria-pressed="false"><svg><use href="#icon-shows"/></svg>Форматы</button>
+      </div>
+      <p id="prompt" hidden></p>
+      <svg class="doodle arrow" viewBox="0 0 120 90" aria-hidden="true"><path d="M110 8C56 10 28 51 55 51S55 1 24 38Q13 53 21 80M5 64L22 82 35 61"/></svg>
+      <svg class="doodle rays" viewBox="0 0 80 82" aria-hidden="true"><path d="M14 49 6 20M32 44 49 6M46 59 73 43"/></svg>
+    </section>
+    <div id="rival" hidden></div>
+    <section id="arena" aria-label="Выбор ролика">
+      <article id="card0" class="card"></article>
+      <div class="versus" aria-hidden="true">
+        <svg viewBox="-4 -4 112 112"><path id="burst" d="m50 1 9 13L75 5l1 18 21-1-8 17 14 8-14 11 11 15-20 1 2 20-19-7-8 15-12-15-17 10-1-18-20 3 9-19L1 54l15-12L4 26l21 1L23 7l18 9Z"/></svg>
+        <b>VS</b>
+      </div>
+      <article id="card1" class="card"></article>
+    </section>
+    <section id="controls">
+      <button id="undo"><svg><use href="#icon-undo"/></svg>Отменить</button>
+      <div class="progress">
+        <strong id="counter"></strong>
+        <div id="bar" role="progressbar" aria-label="Прогресс выбора места" aria-valuemin="0"><i></i></div>
+      </div>
+      <button id="skip">Пропустить<svg><use href="#icon-skip"/></svg></button>
+    </section>
+    <div class="hint"><kbd><svg><use href="#icon-left"/></svg></kbd><kbd><svg><use href="#icon-right"/></svg></kbd> Выбор с клавиатуры</div>
+    <section id="results" hidden></section>
+    <div id="announce" class="sr" role="status"></div>
+  </main>
+  <dialog aria-labelledby="modalHeading">
+    <button id="closeModal" class="round" aria-label="Закрыть"><svg><use href="#icon-close"/></svg></button>
+    <div id="modalBody"></div>
+  </dialog>
+  <dialog id="leaderboard" aria-labelledby="rankTitle">
+    <div class="rank-head">
+      <div class="rank-title">
+        <h2 id="rankTitle">Общий <em>топ</em></h2>
+        <button id="rankRefresh" class="round" title="Обновить" aria-label="Обновить"><svg><use href="#icon-again"/></svg></button>
+        <button id="rankClose" class="round" aria-label="Закрыть рейтинг" autofocus><svg><use href="#icon-close"/></svg></button>
+      </div>
+      <div id="rankTotals"></div>
+      <div class="rank-tools">
+        <div role="group" aria-label="Режим">
+          <button data-filter="all" aria-pressed="true">Все видео</button>
+          <button data-filter="hill" aria-pressed="false">Царь горы</button>
+          <button data-filter="classic" aria-pressed="false">Классика</button>
+          <button data-filter="formats" aria-pressed="false">Форматы</button>
+        </div>
+        <input type="search" id="rankSearch" placeholder="Ролик или канал" aria-label="Найти ролик или канал">
+        <select id="rankSort" aria-label="Сортировка">
+          <option value="wins">По победам</option>
+          <option value="firsts">По первым местам</option>
+          <option value="rate">По доле побед</option>
+        </select>
+      </div>
+    </div>
+    <div class="rank-labels"><span>№</span><span id="rankSubject">Видик</span><span>Победы</span><span>1-е места</span><span>Доля побед</span></div>
+    <div id="rankScroll">
+      <p id="rankEmpty" hidden>В этом режиме пока нет голосов. Первое сравнение откроет счёт!</p>
+      <ol id="rankingList"></ol>
+    </div>
+    <div class="rank-footer"><span>Победа — выбор в паре. Первое место — победа во всей игре.</span><span role="status" id="rankStatus"></span></div>
+  </dialog>
+  <div id="notice" role="status" hidden></div>
+</body>
+</html>
