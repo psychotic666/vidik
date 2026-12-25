@@ -1,8 +1,8 @@
 const prefix='vidik-2026-pages-';
-const cacheName=prefix+'5';
+const cacheName=prefix+'6';
 const base=self.registration.scope;
 const core=['index.html','app.js','catalog.js','classic.js','tournament.js','results.js','formats.js','stats.js',
-  'style.css','results.css','formats.css','stats.css','ranking.json','assets/tv.svg','assets/champion-yay.mp3','assets/stage-faaah.mp3'];
+  'sections.css','style.css','results.css','formats.css','stats.css','ranking.json','assets/tv.svg','assets/champion-yay.mp3','assets/stage-faaah.mp3'];
 self.addEventListener('install',event=>event.waitUntil((async()=>{
   const cache=await caches.open(cacheName);
   await cache.addAll(core);
@@ -17,7 +17,7 @@ self.addEventListener('fetch',event=>{
   if(req.method!=='GET'||!req.url.startsWith(base)) return;
   const path=req.url.split('?')[0].slice(base.length)||'index.html';
   const asset=path.startsWith('assets/');
-  if(!asset&&!core.includes(path)) return;
+  if(!asset&&!core.includes(path)&&!['shows.html','top.html','privacy.html'].includes(path)) return;
   event.respondWith((async()=>{
     const cache=await caches.open(cacheName);
     const cached=await cache.match(base+path);
