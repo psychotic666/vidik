@@ -9,8 +9,10 @@ const ids = [...new Set(rawIds.map(id=>groupOf.get(id)||id))];
 const formatIds = window.shows.map(show => show.id);
 for (const show of [...window.shows,...groups]) {
   const cover = byId[show.episodes[0]];
+  const mostViewed = show.episodes.map(id=>byId[id]).reduce((best,video)=>
+    video.views>best.views || (video.views===best.views && video.likes>best.likes) ? video : best);
   const total = field => show.episodes.reduce((sum,id)=>sum+byId[id][field],0);
-  byId[show.id] = {...show,channel:cover.channel,cover:cover.id,date:cover.date,
+  byId[show.id] = {...show,mostViewed,channel:cover.channel,cover:cover.id,date:cover.date,
     series:show.id.startsWith('series-'),views:total('views'),likes:total('likes')};
 }
 const entrants = type => type === 'formats' ? formatIds : ids;
@@ -32,9 +34,9 @@ const episodeLabel = (n,series=false) => n+' '+(series?plural(n,'часть','ч
 const collectionLabel = v => episodeLabel(v.episodes.length,v.series);
 const exact = new Intl.NumberFormat('ru-RU');
 const compact = new Intl.NumberFormat('ru-RU',{notation:'compact',maximumFractionDigits:1});
-function metrics(v,full=false) {
+function metrics(v,full=false,prefix=v.episodes?'Суммарно · ':'') {
   const f = full?exact:compact;
-  const text = (v.episodes?'Суммарно · ':'')+exact.format(v.views)+' '+plural(v.views,'просмотр','просмотра','просмотров')+
+  const text = escapeHTML(prefix)+exact.format(v.views)+' '+plural(v.views,'просмотр','просмотра','просмотров')+
     ' · '+exact.format(v.likes)+' '+plural(v.likes,'лайк','лайка','лайков')+' · YouTube, '+dateLabel(window.catalog.asOf);
   return `<span class="metrics" title="${text}" role="img" aria-label="${text}"><span>${icon('eye')}${f.format(v.views)}</span><span>${icon('like')}${f.format(v.likes)}</span></span>`;
 }
@@ -325,20 +327,23 @@ function showEpisodes(id,fromCatalog=false) {
   const show = byId[id];
   if (!show?.episodes) return;
   const episodes = [...show.episodes].sort((a,b)=>byId[a].date.localeCompare(byId[b].date));
+  const number = episodes.indexOf(show.mostViewed.id)+1;
+  const source = show.series ? 'части' : 'выпуска';
   openModal(escapeHTML(show.title),`
     ${fromCatalog?'<button class="back-list" data-do="catalog">'+icon('left')+'Все форматы</button>':''}
     <p>${escapeHTML(channels[show.channel])} · ${collectionLabel(show)} · 2026</p>
     <div class="total-metrics">Всего ${metrics(show,true)}</div>
-    <small>Данные YouTube на ${dateLabel(window.catalog.asOf)}</small>
+    <small>Данные YouTube на ${dateLabel(window.catalog.asOf)}${episodes.length>1 ? ` На карточке — статистика ${source} №${number} с наибольшим числом просмотров.` : ''}</small>
     ${episodes.map((video,i)=>entry(video,null,(show.series?'Часть ':'Выпуск ')+(i+1)+' · '+dateLabel(byId[video].date)+' · '+byId[video].duration)).join('')}
     <div class="actions"><button class="yellow" data-do="${fromCatalog?'catalog':'close'}">${fromCatalog?'Все форматы':'Закрыть список'}</button></div>`);
 }
 function renderShow(card,side,id) {
-  const {channel,title,episodes} = byId[id];
+  const {channel,title,mostViewed} = byId[id];
+  const source = 'Больше всего просмотров · '+mostViewed.title+' · ';
   const count = collectionLabel(byId[id]);
   card.innerHTML = `
     <button class="pick" aria-label="Выбрать ${escapeHTML(title)}">
-      <span class="cover"><img src="${thumb(id)}" alt="" fetchpriority="high">${metrics(byId[id])}</span>
+      <span class="cover"><img src="${thumb(id)}" alt="" fetchpriority="high">${metrics(mostViewed,false,source)}</span>
       <span class="info">
         <span class="byline">${avatar(channel)}${escapeHTML(channels[channel])}</span>
         <span class="title">${escapeHTML(title)}</span>
@@ -516,7 +521,7 @@ function rules() {
     <p><b>Классика.</b> Победители пар переходят в следующий этап. Если пары делятся неровно, часть участников проходит дальше автоматически. Пропуск откладывает всю пару. После полуфиналов выбираешь третье место, потом победителя финала. В итоге получишь топ-4.</p>
     <p><b>Форматы.</b> Выбирай шоу целиком. В сетке ${formatIds.length} формата, у каждого одна карточка. Кнопка с числом выпусков откроет их список без голоса. Полуфиналы, матч за бронзу и финал определят топ-4. Результаты форматов в общем топе считаются отдельно.</p>
     <button data-do="catalog">${icon('stack')}Все форматы · ${formatIds.length}</button>
-    <p>На превью показаны просмотры и лайки на ${dateLabel(window.catalog.asOf)} Для форматов и историй из нескольких частей это сумма по всем роликам. В «Моём топе» нажми на число выпусков, чтобы открыть ссылки.</p>
+    <p>На превью показаны просмотры и лайки на ${dateLabel(window.catalog.asOf)} Если в карточке несколько роликов, обе цифры относятся к самому просматриваемому из них. Нажми на число частей или выпусков, чтобы увидеть сумму, статистику каждого ролика и ссылки на YouTube.</p>
     <p>При новом заходе ролики перемешиваются. Чтобы вернуться к сохранённой игре, нажми «Продолжить прошлую игру» до первого голоса. Все режимы сохраняются отдельно в этом браузере. В «Моём топе» нажми «Поделиться» и отправь ссылку другу. Ссылка содержит выбранные места и ник, если ты его указал. В «Классике» и «Форматах» друг также получит твою стартовую сетку.</p>
     <p><b>Общий топ.</b> Каждый выбор добавляет ролику победу в паре. Отдельно считаются первые места в играх. Пропуски не идут в зачёт. Отмена убирает голос. Для статистики на сервер отправляются режим и результат пары без ника.</p>
     <h3>${videos.length} видео · ${Object.keys(channels).length} каналов</h3>${list}
