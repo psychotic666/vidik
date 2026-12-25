@@ -1,5 +1,5 @@
 const prefix='vidik-2026-pages-';
-const cacheName=prefix+'4';
+const cacheName=prefix+'5';
 const base=self.registration.scope;
 const core=['index.html','app.js','catalog.js','classic.js','tournament.js','results.js','formats.js','stats.js',
   'style.css','results.css','formats.css','stats.css','ranking.json','assets/tv.svg','assets/champion-yay.mp3','assets/stage-faaah.mp3'];

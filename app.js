@@ -154,6 +154,7 @@ function save() {
 }
 function selectMode(type, fresh = null) {
   if (busy) return;
+  stopEffect();
   if (modal.open) modal.close();
   if (fresh) previous[type] = null;
   if (friend && (type==='formats') !== (friend.mode==='formats')) {
@@ -192,18 +193,27 @@ function notice(text) {
   $('#notice').hidden = false;
   noticeTimer = setTimeout(() => $('#notice').hidden = true, 4500);
 }
-const effectFiles = {champion:'champion-yay', stage:'stage-faaah'};
-const effects = {};
 const soundLevel = 0.36;
-let effectSource, effectSequence = 0;
-function loadEffect(kind) {
-  return effects[kind] ??= fetch('assets/'+effectFiles[kind]+'.mp3')
+const effectFiles = {champion:'champion-yay', pick:'stage-faaah'};
+const effects = {}, files = {}, activeEffects = new Map();
+let effectSequence = 0;
+function fetchClip(kind) {
+  return files[kind] ??= fetch('assets/'+effectFiles[kind]+'.mp3')
     .then(res => {
       if (!res.ok) throw Error('Audio unavailable');
       return res.arrayBuffer();
     })
-    .then(bytes => audio.decodeAudioData(bytes))
-    .catch(() => { delete effects[kind]; return null; });
+    .catch(() => { delete files[kind]; return null; });
+}
+function loadEffect(kind) {
+  return effects[kind] ??= fetchClip(kind)
+    .then(bytes => bytes && audio.decodeAudioData(bytes))
+    .catch(() => null)
+    .then(buffer => {
+      delete files[kind];
+      if (!buffer) delete effects[kind];
+      return buffer;
+    });
 }
 function prepareSound() {
   if (!sound) return false;
@@ -215,35 +225,50 @@ function prepareSound() {
       output.connect(audio.destination);
     }
     if (audio.state !== 'running') audio.resume().catch(()=>{});
-    // Warm up both clips during ordinary picks, while audio is unlocked.
-    loadEffect('champion');
-    if (isBracket(mode)) loadEffect('stage');
     return true;
   } catch { return false; }
 }
 function stopEffect() {
   ++effectSequence;
-  if (effectSource) {
-    effectSource.stop();
-    effectSource = null;
+  for (const [source,level] of activeEffects) {
+    // Fade the echo before the next pick, including fast keyboard input.
+    const now = audio.currentTime;
+    level.gain.cancelScheduledValues(now);
+    level.gain.setTargetAtTime(0,now,0.004);
+    source.stop(now+0.02);
   }
+  activeEffects.clear();
 }
-async function playEffect(kind) {
-  if (!prepareSound()) return;
+function startClip(buffer, when, beforeCheer=false) {
+  const source = audio.createBufferSource(), level = audio.createGain();
+  source.buffer = buffer;
+  source.connect(level).connect(output);
+  if (beforeCheer) {
+    level.gain.setValueAtTime(1,when+0.44);
+    level.gain.linearRampToValueAtTime(0,when+0.67);
+  }
+  activeEffects.set(source,level);
+  source.onended = () => activeEffects.delete(source);
+  source.start(when);
+}
+async function playChoice(firstPlace) {
   stopEffect();
+  if (!prepareSound()) return;
   const seq = effectSequence;
   try {
-    const buffer = await loadEffect(kind);
+    const pick = loadEffect('pick');
+    const cheer = loadEffect('champion');
+    const buffer = await pick;
     if (!sound || seq !== effectSequence) return;
-    if (!buffer) return ping(true);
-    const source = audio.createBufferSource();
-    source.buffer = buffer;
-    source.connect(output);
-    source.onended = () => { if (effectSource === source) effectSource = null; };
-    effectSource = source;
-    const delay = kind==='champion' && !reduceMotion.matches ? 0.13 : 0;
-    source.start(audio.currentTime + delay);
-  } catch { /* Audio is optional. */ }
+    const when = audio.currentTime;
+    if (buffer) startClip(buffer,when,firstPlace);
+    else if (!firstPlace) ping();
+    if (!firstPlace) return;
+    const winner = await cheer;
+    if (!sound || seq !== effectSequence) return;
+    if (winner) startClip(winner,Math.max(audio.currentTime,when+(buffer ? 0.67 : 0)));
+    else if (!buffer) ping(true);
+  } catch { /* The game remains playable without audio. */ }
 }
 function ping(high = false) {
   if (!prepareSound()) return;
@@ -356,7 +381,6 @@ function render() {
   $('#notice').hidden = true;
   const classic = isBracket(mode);
   const results = viewing || game.complete;
-  if (!results) stopEffect();
   document.body.classList.toggle('show-results',results);
   document.body.classList.toggle('show-formats',mode==='formats');
   $('#catalogBar').hidden = results || mode!=='formats';
@@ -399,15 +423,17 @@ async function play(action) {
   const stage = game.stage, previousSize = game.size;
   const loser = action === 'skip' ? (game.champion === 1 ? 0 : 1) : 1 - action;
   const focus = cards.findIndex(c => c.contains(document.activeElement));
-  const lastPair = !game.queue.length;
   const pair = game.pair.slice();
   game.act(action);
   const firstPlace = place === 0 && game.ranking.length > 0;
   const changedStage = classic && game.stage !== stage;
-  if (firstPlace) playEffect('champion');
-  else if (changedStage) prepareSound();
-  else ping(lastPair);
-  if (action !== 'skip') countVote(pair[action],pair[1-action],firstPlace);
+  if (action === 'skip') {
+    stopEffect();
+    ping();
+  } else {
+    playChoice(firstPlace);
+    countVote(pair[action],pair[1-action],firstPlace);
+  }
   save();
   const animate = !reduceMotion.matches;
   if (animate) {
@@ -429,10 +455,7 @@ async function play(action) {
       cards[loser].classList.add('in');
       if (classic) cards[1-loser].classList.add('in');
     }
-    if (changedStage) {
-      playEffect('stage');
-      if (animate) await stageTransition(previousSize);
-    }
+    if (changedStage && animate) await stageTransition(previousSize);
     if (focus !== -1 && (classic || focus === loser)) cards[focus].querySelector('.pick').focus({preventScroll:true});
   }
   if (animate && !awarded && !changedStage) await wait(275);
@@ -442,6 +465,7 @@ async function play(action) {
 function undo() {
   if (!game.actions.length || busy) return;
   if (modal.open) modal.close();
+  stopEffect();
   cancelVote();
   const votes = game.votes;
   game = (isBracket(mode)?Classic:Tournament).replay(game.order, game.actions.slice(0,-1));
@@ -514,7 +538,7 @@ $('#top').onclick = showTop;
 $('#sound').onclick = () => {
   setSound(!sound);
   try { localStorage.setItem(soundKey,sound?'on':'off'); } catch {}
-  if (sound) ping();
+  if (sound) { ping(); if (audio) loadEffect('pick'); }
 };
 $('#rules').onclick = rules;
 $('#undo').onclick = undo;
@@ -546,7 +570,7 @@ document.addEventListener('click',event => {
     case 'tools': topTools(); break;
     case 'join': playFriend(); break;
     case 'accept': playFriend(true); break;
-    case 'play': viewing = false; render(); window.scrollTo(0,0); break;
+    case 'play': stopEffect(); viewing = false; render(); window.scrollTo(0,0); break;
     case 'share': shareTop(); break;
     case 'copy': copyLink(); break;
     case 'native': sendLink(); break;
@@ -571,6 +595,7 @@ document.addEventListener('keydown', event => {
     play(event.key === 'ArrowLeft' ? 0 : 1);
   }
 });
+if (sound) fetchClip('pick');
 initLeaderboard();
 startVotes();
 paintSound();
