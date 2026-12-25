@@ -228,3 +228,11 @@ h3{margin:25px 0 12px}
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{transition:none!important;animation:none!important}
 }
+
+#sound[aria-pressed=false]{background:#ffe0d8}
+#sound[aria-pressed=false] svg{color:#bc2817}
+#sound span{display:none}
+@media(min-width:961px){
+  #sound{width:128px;padding:0 10px;gap:7px;white-space:nowrap;font-size:14px}
+  #sound span{display:inline}
+}

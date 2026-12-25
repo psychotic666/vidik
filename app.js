@@ -54,7 +54,9 @@ const thumb = id => 'assets/previews/' + (byId[id].cover || id) + '.jpg';
 const avatar = channel => `<img alt="" src="assets/avatars/${channel}.jpg">`;
 const dateLabel = date => new Date(date + 'T12:00:00').toLocaleDateString('ru-RU',{year:'numeric', month:'long',day:'numeric'});
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
-let busy = false, sound = true, audio, noticeTimer;
+const soundKey = 'vidik2026:sound';
+const savedSound = getStored(soundKey);
+let busy = false, sound = savedSound !== 'off', audio, output, noticeTimer;
 const classicKey = 'vidik2026:classic:v1';
 const saveKeys = {hill:key,classic:classicKey,formats:'vidik2026:formats:v1'};
 const modeKey = 'vidik2026:mode';
@@ -132,7 +134,7 @@ function restore(type) {
     const saved = JSON.parse(getStored(saveKeys[type]));
     if (saved && validPool(type,saved.order) &&
         Array.isArray(saved.actions)) {
-      if (mode === type) sound = saved.sound !== false;
+      if (mode === type && savedSound === null) sound = saved.sound !== false;
       const restored = (classic ? Classic : Tournament).replay(saved.order,saved.actions);
       restored.votes = saved.votes || {};
       return restored;
@@ -190,62 +192,87 @@ function notice(text) {
   $('#notice').hidden = false;
   noticeTimer = setTimeout(() => $('#notice').hidden = true, 4500);
 }
-let cheerBuffer, cheerSource, cheerSequence = 0;
-function loadCheer() {
-  // Start loading during the first round, without delaying any selection.
-  return cheerBuffer ??= fetch('assets/champion-yay.mp3')
+const effectFiles = {champion:'champion-yay', stage:'stage-faaah'};
+const effects = {};
+const soundLevel = 0.36;
+let effectSource, effectSequence = 0;
+function loadEffect(kind) {
+  return effects[kind] ??= fetch('assets/'+effectFiles[kind]+'.mp3')
     .then(res => {
       if (!res.ok) throw Error('Audio unavailable');
       return res.arrayBuffer();
     })
     .then(bytes => audio.decodeAudioData(bytes))
-    .catch(() => { cheerBuffer = null; return null; });
+    .catch(() => { delete effects[kind]; return null; });
 }
-function stopCheer() {
-  ++cheerSequence;
-  if (cheerSource) {
-    cheerSource.stop();
-    cheerSource = null;
+function prepareSound() {
+  if (!sound) return false;
+  try {
+    if (!audio) {
+      audio = new AudioContext();
+      output = audio.createGain();
+      output.gain.value = soundLevel;
+      output.connect(audio.destination);
+    }
+    if (audio.state !== 'running') audio.resume().catch(()=>{});
+    // Warm up both clips during ordinary picks, while audio is unlocked.
+    loadEffect('champion');
+    if (isBracket(mode)) loadEffect('stage');
+    return true;
+  } catch { return false; }
+}
+function stopEffect() {
+  ++effectSequence;
+  if (effectSource) {
+    effectSource.stop();
+    effectSource = null;
   }
 }
-async function cheer() {
-  if (!sound) return;
-  stopCheer();
-  const seq = cheerSequence;
+async function playEffect(kind) {
+  if (!prepareSound()) return;
+  stopEffect();
+  const seq = effectSequence;
   try {
-    audio ??= new AudioContext();
-    if (audio.state !== 'running') await audio.resume();
-    const buffer = await loadCheer();
-    if (!sound || seq !== cheerSequence) return;
+    const buffer = await loadEffect(kind);
+    if (!sound || seq !== effectSequence) return;
     if (!buffer) return ping(true);
     const source = audio.createBufferSource();
     source.buffer = buffer;
-    source.connect(audio.destination);
-    source.onended = () => { if (cheerSource === source) cheerSource = null; };
-    cheerSource = source;
-    source.start(audio.currentTime + (reduceMotion.matches ? 0 : 0.13));
-  } catch { /* The result remains available without audio. */ }
+    source.connect(output);
+    source.onended = () => { if (effectSource === source) effectSource = null; };
+    effectSource = source;
+    const delay = kind==='champion' && !reduceMotion.matches ? 0.13 : 0;
+    source.start(audio.currentTime + delay);
+  } catch { /* Audio is optional. */ }
 }
 function ping(high = false) {
-  if (!sound) return;
+  if (!prepareSound()) return;
   try {
-    audio ??= new AudioContext();
-    if (audio.state === 'suspended') audio.resume().catch(()=>{});
-    if (!cheerBuffer) loadCheer();
     const osc = audio.createOscillator(), gain = audio.createGain(), now = audio.currentTime;
     osc.frequency.setValueAtTime(high ? 660 : 375,now);
     osc.frequency.exponentialRampToValueAtTime(high ? 980 : 540,now+.08);
     gain.gain.setValueAtTime(.052,now);
     gain.gain.exponentialRampToValueAtTime(.0001,now+.16);
-    osc.connect(gain).connect(audio.destination);
+    osc.connect(gain).connect(output);
     osc.start(now);
     osc.stop(now+.18);
   } catch { /* Optional effect. */ }
 }
 function paintSound() {
-  $('#sound').innerHTML = icon(sound ? 'audio' : 'mute');
-  $('#sound').ariaLabel = $('#sound').title = sound ? 'Выключить звук' : 'Включить звук';
+  const button = $('#sound');
+  button.innerHTML = icon(sound ? 'audio' : 'mute')+'<span>Звук '+(sound?'вкл.':'выкл.')+'</span>';
+  button.title = sound ? 'Выключить звук' : 'Включить звук';
+  button.setAttribute('aria-pressed',String(sound));
 }
+function setSound(enabled) {
+  sound = enabled;
+  if (!sound) stopEffect();
+  if (output) output.gain.value = sound ? soundLevel : 0;
+  paintSound();
+}
+window.addEventListener('storage',e=>{
+  if (e.key===soundKey) setSound(e.newValue!=='off');
+});
 function showCatalog() {
   const rows = Object.entries(channels).map(([channel,name])=>{
     const shows=window.shows.filter(s=>byId[s.id].channel===channel);
@@ -264,7 +291,7 @@ async function stageTransition(previousSize) {
   splash.hidden=false;
   await new Promise(resolve=>{
     const timer=setTimeout(resolve,1250);
-    splash.onclick=()=>{clearTimeout(timer);resolve();};
+    splash.onclick=()=>{clearTimeout(timer);stopEffect();resolve();};
   });
   splash.hidden=true;
   splash.onclick=null;
@@ -329,7 +356,7 @@ function render() {
   $('#notice').hidden = true;
   const classic = isBracket(mode);
   const results = viewing || game.complete;
-  if (!results && cheerBuffer) stopCheer();
+  if (!results) stopEffect();
   document.body.classList.toggle('show-results',results);
   document.body.classList.toggle('show-formats',mode==='formats');
   $('#catalogBar').hidden = results || mode!=='formats';
@@ -376,7 +403,9 @@ async function play(action) {
   const pair = game.pair.slice();
   game.act(action);
   const firstPlace = place === 0 && game.ranking.length > 0;
-  if (firstPlace) cheer();
+  const changedStage = classic && game.stage !== stage;
+  if (firstPlace) playEffect('champion');
+  else if (changedStage) prepareSound();
   else ping(lastPair);
   if (action !== 'skip') countVote(pair[action],pair[1-action],firstPlace);
   save();
@@ -400,10 +429,13 @@ async function play(action) {
       cards[loser].classList.add('in');
       if (classic) cards[1-loser].classList.add('in');
     }
-    if (classic && game.stage !== stage && animate) await stageTransition(previousSize);
+    if (changedStage) {
+      playEffect('stage');
+      if (animate) await stageTransition(previousSize);
+    }
     if (focus !== -1 && (classic || focus === loser)) cards[focus].querySelector('.pick').focus({preventScroll:true});
   }
-  if (animate && !awarded && (!classic || game.stage===stage)) await wait(275);
+  if (animate && !awarded && !changedStage) await wait(275);
   cards.forEach(c => c.classList.remove('changing','in'));
   busy = false;
 }
@@ -479,7 +511,11 @@ $('#hill').onclick = () => selectMode('hill');
 $('#classic').onclick = chooseClassic;
 $('#formats').onclick = () => selectMode('formats');
 $('#top').onclick = showTop;
-$('#sound').onclick = () => { sound = !sound; paintSound(); save(); if (sound) ping(); else stopCheer(); };
+$('#sound').onclick = () => {
+  setSound(!sound);
+  try { localStorage.setItem(soundKey,sound?'on':'off'); } catch {}
+  if (sound) ping();
+};
 $('#rules').onclick = rules;
 $('#undo').onclick = undo;
 $('#skip').onclick = () => play('skip');
