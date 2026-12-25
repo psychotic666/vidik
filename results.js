@@ -10,13 +10,12 @@ function readSnapshot(hash) {
   const ranking = params.get('top').split('.');
   const type = params.get('mode');
   if (!modes.includes(type)) return null;
-  const valid = entrants(type);
+  const valid = knownEntrants(type);
   if (!ranking.length || ranking.length > valid.length ||
       new Set(ranking).size !== ranking.length || ranking.some(id => !valid.includes(id)) ||
       (isBracket(type) && ranking.length !== 4)) return null;
   const pool = params.get('pool')?.split('.');
-  if (pool && (!isBracket(type) || !sizesFor(type).includes(pool.length) ||
-      new Set(pool).size !== pool.length || pool.some(id => !valid.includes(id)) ||
+  if (pool && (!isBracket(type) || !validPool(type,pool) ||
       ranking.some(id => !pool.includes(id)))) return null;
   return {ranking, pool, mode:type, name:cleanName(params.get('name') || '')};
 }
@@ -118,15 +117,14 @@ function poster(id, rank, compact = false, match = false) {
   if (!id) return '<div class="missing">Место ещё не выбрано</div>';
   const v = byId[id];
   const heading = escapeHTML(v.title.replace(/ +([!?,.])/g,'$1'));
-  return `<a class="poster rank-${rank}${compact?' compact':''}${match?' same':''}" href="${url(id)}"
-    target="_blank" rel="noopener noreferrer" style="--delay:${[0,180,90,0][rank] || 0}ms">
+  return `<a class="poster rank-${rank}${compact?' compact':''}${match?' same':''}" ${itemLink(id)} style="--delay:${[0,180,90,0][rank] || 0}ms">
     <div class="picture">
       <img alt="" src="${thumb(id)}" loading="${rank <= 3 ? 'eager':'lazy'}">
       <span class="rank-tag">${rank === 1 ? icon('cup'):''}${rank}<span>-е место</span></span>
       ${match ? '<span class="match">Совпало!</span>' : ''}
     </div>
-    <div class="caption"><div>${avatar(v.channel)}${escapeHTML(channels[v.channel])}${icon('youtube')}</div>
-    <b>${heading}</b>${v.episodes?'<small>'+episodeLabel(v.episodes.length)+'</small>':''}</div></a>`;
+    <div class="caption"><div>${avatar(v.channel)}${escapeHTML(channels[v.channel])}${v.episodes?'':icon('youtube')}</div>
+    <b>${heading}</b>${metrics(v)}${v.episodes?episodeChip(v):''}</div></a>`;
 }
 function titleArt(first,second) {
   return `<h1 class="result-title"><span>${first}</span> <em>${second}<svg viewBox="0 0 310 18" preserveAspectRatio="none" aria-hidden="true"><path d="M1 12Q135-6 304 6L309 10Q170 3 2 17ZM39 17Q155 7 267 12L270 16Q180 12 39 18"/></svg></em></h1>`;

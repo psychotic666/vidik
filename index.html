@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#faf8ef">
   <title>Лучший видик ХАЗЯЕВОВ · 2026</title>
-  <meta name="description" content="Выбирай победителя в каждой паре и собери свой топ из 104 роликов ХАЗЯЕВ за 2026 год.">
+  <meta name="description" content="Выбирай победителя в каждой паре и собери свой топ из 94 карточек с роликами ХАЗЯЕВ за 2026 год.">
   <meta property="og:title" content="Лучший видик ХАЗЯЕВОВ · 2026">
-  <meta property="og:description" content="Какой ролик у тебя на первом месте? Выбирай из 104 видиков и составь свой топ.">
+  <meta property="og:description" content="Какой ролик у тебя на первом месте? Выбирай из 94 карточек и составь свой топ.">
   <meta property="og:image" content="https://psychotic666.github.io/vidik/assets/previews/3HQJNQcqzzg.jpg">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="ru_RU">
@@ -28,6 +28,8 @@
   <svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
     <symbol id="icon-shows" viewBox="0 0 24 24"><path d="M4 10h17v10H4zM4 10 2 6l17-4 1 4zM7 5l3 3m3-4 3 3M8 10l-2 4m8-4-2 4m8-4-2 4M4 14h17"/></symbol>
     <symbol id="icon-stack" viewBox="0 0 24 24"><path d="M2 5h20v12H2zM5 21h14"/><path d="M10 9v4l4-2Z" fill="currentColor"/></symbol>
+    <symbol id="icon-eye" viewBox="0 0 24 24"><path d="M2 12s3.7-7 10-7 10 7 10 7-3.7 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="icon-like" viewBox="0 0 24 24"><path d="M7 21H3V10h4zm0-11c2-1 5-6 5-8 3 0 4 2 3 7h5q2 0 1 4l-2 6q-.6 2-3 2H7"/></symbol>
     <symbol id="icon-chart" viewBox="0 0 24 24"><path d="M3 20v-9h6v9M9 20V4h6v16M15 20v-6h6v6M2 20h20"/></symbol>
     <symbol id="icon-crown" viewBox="0 0 24 24"><path d="M5 17 2 6l6 5 4-8 4 8 6-5-3 11ZM6 21h12"/></symbol>
     <symbol id="icon-tree" viewBox="0 0 24 24"><path d="M2 3h6v7H2m20-7h-6v7h6M8 6.5h8M12 7v9M9 16h6v5H9Z"/></symbol>
@@ -68,6 +70,7 @@
       <svg class="doodle arrow" viewBox="0 0 120 90" aria-hidden="true"><path d="M110 8C56 10 28 51 55 51S55 1 24 38Q13 53 21 80M5 64L22 82 35 61"/></svg>
       <svg class="doodle rays" viewBox="0 0 80 82" aria-hidden="true"><path d="M14 49 6 20M32 44 49 6M46 59 73 43"/></svg>
     </section>
+    <div id="catalogBar" hidden><button data-do="catalog"></button></div>
     <div id="rival" hidden></div>
     <section id="arena" aria-label="Выбор ролика">
       <article id="card0" class="card"></article>
@@ -86,6 +89,7 @@
       <button id="skip">Пропустить<svg><use href="#icon-skip"/></svg></button>
     </section>
     <div class="hint"><kbd><svg><use href="#icon-left"/></svg></kbd><kbd><svg><use href="#icon-right"/></svg></kbd> Выбор с клавиатуры</div>
+    <div id="stageSplash" hidden role="status"></div>
     <section id="results" hidden></section>
     <div id="announce" class="sr" role="status"></div>
   </main>

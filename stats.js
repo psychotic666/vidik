@@ -80,7 +80,7 @@ function initLeaderboard() {
     let matches=0, champions=0;
     for (const row of rows) {
       if (filter!=='all' && row.mode!==filter) continue;
-      const record=scores.get(row.id);
+      const record=scores.get(groupOf.get(row.id) || row.id);
       if (!record) continue;
       matches+=row.wins;
       champions+=row.firsts;
@@ -103,10 +103,10 @@ function initLeaderboard() {
       const value = pct===null ? '—' : number(pct)+'%';
       return `<li class="standing ${place>0 && place<=3?'medal medal-'+place:''}">
         <span class="position">${place?number(place):'—'}</span>
-        <a class="rank-video" target="_blank" rel="noopener noreferrer" href="${url(id)}">
+        <a class="rank-video" ${itemLink(id)}>
           <img loading="lazy" src="${thumb(id)}" alt="">
           <div><b>${escapeHTML(video.title.replace(/ +([!?,.])/g,'$1'))}</b>
-          <span>${avatar(video.channel)}${escapeHTML(name)}</span></div>
+          <span>${avatar(video.channel)}${escapeHTML(name)}${video.episodes?' · '+collectionLabel(video):''}</span></div>
         </a>
         <div class="stat wins"><b>${number(wins)}</b><small>из ${number(matches)}</small></div>
         <div class="stat firsts"><b>${number(firsts)}</b><small>1-е место</small></div>

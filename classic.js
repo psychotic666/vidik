@@ -13,11 +13,11 @@ class Classic {
   begin(pool) {
     this.size = pool.length;
     this.phase = this.size === 4 ? 'semi' : 'regular';
-    this.total = Math.floor(pool.length / 2);
-    this.next = [];
-    // With an odd number, the last entrant advances and plays first next time.
-    this.advanced = this.size % 2 ? pool.at(-1) : null;
-    if (this.advanced) this.next.push(this.advanced);
+    // Reduce five or six players to four, preserving both semifinals.
+    this.total = this.size===5 || this.size===6 ? this.size-4 : Math.floor(this.size/2);
+    this.next = pool.slice(this.total*2);
+    this.byes = this.next.slice();
+    this.advanced = this.byes[0] || null;
     this.losers = [];
     this.queue = pool.slice(0, this.total * 2);
     this.draw();
@@ -30,6 +30,9 @@ class Classic {
     if (this.phase === 'final') return 'Финал';
     if (this.size === 4) return 'Полуфинал';
     if (this.size === 8) return 'Четвертьфинал';
+    if (this.size === 16) return '1/8 финала';
+    if (this.size === 32) return '1/16 финала';
+    if (this.size === 64) return '1/32 финала';
     return this.size + ' в игре';
   }
   act(action) {

@@ -5,7 +5,8 @@ window.shows = [
     "episodes": [
       "AFXP17448_g",
       "ro0KqgvlS4Y",
-      "7kC0QXmvdrc"
+      "7kC0QXmvdrc",
+      "_ua0yuhmbYQ"
     ]
   },
   {
@@ -31,7 +32,8 @@ window.shows = [
       "ECNKnpc7I54",
       "U3ruAbbbvj4",
       "WXQkVsTvJz8",
-      "NnxfyRChEtQ"
+      "NnxfyRChEtQ",
+      "HKc_Pvm-e2Q"
     ]
   },
   {
@@ -149,6 +151,137 @@ window.shows = [
     "title": "Не верю",
     "episodes": [
       "ddCRVk3Pg_s"
+    ]
+  },
+  {
+    "id": "fmt-svoyak",
+    "title": "Свояк",
+    "episodes": [
+      "Ie2wlwuC0_g",
+      "zpVPUQ2yTXc",
+      "R5qI_AXYgvI",
+      "1kPm1gRez24",
+      "S_RgvOA7CpE",
+      "yRJtjOKCgRE",
+      "sirgbkwjbPk",
+      "1cqpwzmA3EQ",
+      "IXKrQNv2Cb8",
+      "IivxXos2328",
+      "a53zfx1qXWs",
+      "kiusnXwLDtU",
+      "hVGjnKkdJ6I",
+      "tXEM3FSfsWc",
+      "5RK0YnF2U6s",
+      "1mcvkh7FBPw"
+    ]
+  },
+  {
+    "id": "fmt-beer",
+    "title": "Пью пиво и ною",
+    "episodes": [
+      "VOOaZVQ-OLA",
+      "zQiekiD9-n4",
+      "ZHOnxphqjfg"
+    ]
+  },
+  {
+    "id": "fmt-container",
+    "title": "Открой контейнер",
+    "episodes": [
+      "3HQJNQcqzzg"
+    ]
+  },
+  {
+    "id": "fmt-mafia",
+    "title": "Мафия в реальной жизни",
+    "episodes": [
+      "UTG-tTZ8-1o"
+    ]
+  },
+  {
+    "id": "fmt-meme",
+    "title": "Угадай мем",
+    "episodes": [
+      "HdPxmg_Xds4"
+    ]
+  },
+  {
+    "id": "fmt-michelin",
+    "title": "Блюдо Мишлен",
+    "episodes": [
+      "e4xjMogUUrU"
+    ]
+  },
+  {
+    "id": "fmt-extreme",
+    "title": "Экстремальные задания",
+    "episodes": [
+      "SZqdxbeoZ34"
+    ]
+  },
+  {
+    "id": "fmt-unlimited",
+    "title": "Безлимитная карта",
+    "episodes": [
+      "tyRDLC7AUp4"
+    ]
+  },
+  {
+    "id": "fmt-distance",
+    "title": "Уедь как можно дальше",
+    "episodes": [
+      "aKd_mesViKI"
+    ]
+  },
+  {
+    "id": "fmt-people",
+    "title": "Кто из нас самый народный?",
+    "episodes": [
+      "V54CKqWQlpA"
+    ]
+  },
+  {
+    "id": "fmt-remake",
+    "title": "Повторяем легендарные мемы",
+    "episodes": [
+      "os7Iac2NNX4"
+    ]
+  },
+  {
+    "id": "fmt-sports",
+    "title": "Пробуем спорт",
+    "episodes": [
+      "uszIvhugfHU",
+      "QFqfS-mcABw",
+      "R16EGn24JNw"
+    ]
+  },
+  {
+    "id": "fmt-carbattle",
+    "title": "Карбатл",
+    "episodes": [
+      "WYhXrLlL5x0"
+    ]
+  },
+  {
+    "id": "fmt-luxury",
+    "title": "Услуги для богатых",
+    "episodes": [
+      "17sP2VBIMz8"
+    ]
+  },
+  {
+    "id": "fmt-punchlines",
+    "title": "Добивки",
+    "episodes": [
+      "KN83NA7q95U"
+    ]
+  },
+  {
+    "id": "fmt-spy",
+    "title": "Угадай, кто шпион",
+    "episodes": [
+      "wHq4FEPlhr8"
     ]
   }
 ];

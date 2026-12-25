@@ -1,19 +1,47 @@
 "use strict";
 
 const $ = selector => document.querySelector(selector);
-const { videos, channels } = window.catalog;
+const { videos, channels, groups } = window.catalog;
 const byId = Object.fromEntries(videos.map(v => [v.id, v]));
-const ids = videos.map(v => v.id);
+const groupOf = new Map(groups.flatMap(g=>g.episodes.map(id=>[id,g.id])));
+const rawIds = videos.filter(v=>!v.formatsOnly).map(v=>v.id);
+const ids = [...new Set(rawIds.map(id=>groupOf.get(id)||id))];
 const formatIds = window.shows.map(show => show.id);
-for (const show of window.shows) {
+for (const show of [...window.shows,...groups]) {
   const cover = byId[show.episodes[0]];
-  byId[show.id] = {...show,channel:cover.channel,cover:cover.id,date:cover.date};
+  const total = field => show.episodes.reduce((sum,id)=>sum+byId[id][field],0);
+  byId[show.id] = {...show,channel:cover.channel,cover:cover.id,date:cover.date,
+    series:show.id.startsWith('series-'),views:total('views'),likes:total('likes')};
 }
 const entrants = type => type === 'formats' ? formatIds : ids;
 const sizesFor = type => type === 'classic' ? [8,16,32,64,ids.length] : [entrants(type).length];
+// Keep previously shared brackets and in-progress games playable.
+const knownEntrants = type => type==='formats' ? formatIds : [...ids,...rawIds];
+const validPool = (type,pool) => {
+  const valid = entrants(type);
+  if (new Set(pool).size!==pool.length) return false;
+  if (sizesFor(type).includes(pool.length) && pool.every(id=>valid.includes(id))) return true;
+  if (type==='formats') return pool.length===16 && pool.every(id=>formatIds.slice(0,16).includes(id));
+  return (pool.length===104 || (type==='classic' && [8,16,32,64].includes(pool.length))) &&
+    pool.every(id=>rawIds.includes(id));
+};
 const isBracket = type => type === 'classic' || type === 'formats';
 const modes = ['hill','classic','formats'];
-const episodeLabel = n => n+' '+(n===1?'выпуск':n<5?'выпуска':'выпусков');
+const plural = (n,one,few,many) => n%100>=11 && n%100<=14 ? many : n%10===1 ? one : n%10>=2 && n%10<=4 ? few : many;
+const episodeLabel = (n,series=false) => n+' '+(series?plural(n,'часть','части','частей'):plural(n,'выпуск','выпуска','выпусков'));
+const collectionLabel = v => episodeLabel(v.episodes.length,v.series);
+const exact = new Intl.NumberFormat('ru-RU');
+const compact = new Intl.NumberFormat('ru-RU',{notation:'compact',maximumFractionDigits:1});
+function metrics(v,full=false) {
+  const f = full?exact:compact;
+  const text = (v.episodes?'Суммарно · ':'')+exact.format(v.views)+' '+plural(v.views,'просмотр','просмотра','просмотров')+
+    ' · '+exact.format(v.likes)+' '+plural(v.likes,'лайк','лайка','лайков')+' · YouTube, '+dateLabel(window.catalog.asOf);
+  return `<span class="metrics" title="${text}" role="img" aria-label="${text}"><span>${icon('eye')}${f.format(v.views)}</span><span>${icon('like')}${f.format(v.likes)}</span></span>`;
+}
+function itemLink(id) {
+  return byId[id].episodes ? `href="#episodes-${id}" data-episodes="${id}" aria-haspopup="dialog"` :
+    `href="${url(id)}" target="_blank" rel="noopener noreferrer"`;
+}
 const cards = [$('#card0'), $('#card1')];
 const modal = $('dialog');
 const key = 'vidik2026:game:v1';
@@ -102,8 +130,7 @@ function restore(type) {
   try {
     const classic = isBracket(type);
     const saved = JSON.parse(getStored(saveKeys[type]));
-    if (saved && sizesFor(type).includes(saved.order.length) &&
-        new Set(saved.order).size === saved.order.length && saved.order.every(id => entrants(type).includes(id)) &&
+    if (saved && validPool(type,saved.order) &&
         Array.isArray(saved.actions)) {
       if (mode === type) sound = saved.sound !== false;
       const restored = (classic ? Classic : Tournament).replay(saved.order,saved.actions);
@@ -131,7 +158,7 @@ function selectMode(type, fresh = null) {
     friend = null;
     history.replaceState(null,'',location.pathname);
   }
-  if (location.search === '?mode=formats' && type!=='formats') history.replaceState(null,'',location.pathname+location.hash);
+  if (new URLSearchParams(location.search).get('mode')==='formats' && type!=='formats') history.replaceState(null,'',location.pathname+location.hash);
   mode = type;
   game = fresh || games[type] || freshGame(type,ids.length);
   viewing = game.complete;
@@ -182,26 +209,53 @@ function paintSound() {
   $('#sound').innerHTML = icon(sound ? 'audio' : 'mute');
   $('#sound').ariaLabel = $('#sound').title = sound ? 'Выключить звук' : 'Включить звук';
 }
-function showEpisodes(id) {
+function showCatalog() {
+  const rows = Object.entries(channels).map(([channel,name])=>{
+    const shows=window.shows.filter(s=>byId[s.id].channel===channel);
+    return `<section><h3>${avatar(channel)}${escapeHTML(name)}</h3>${shows.map(show=>
+      `<button data-episodes="${show.id}">${escapeHTML(show.title)}<span>${collectionLabel(show)}</span>${icon('right')}</button>`).join('')}</section>`;
+  }).join('');
+  openModal('Все форматы · '+formatIds.length,`<div class="show-list full-list">${rows}</div>`);
+}
+async function stageTransition(previousSize) {
+  const splash=$('#stageSplash');
+  const medal = game.phase==='bronze' || game.phase==='final';
+  const label = medal ? (game.phase==='bronze' ? 'Матч за бронзу' : 'За 1-е место') : game.stage;
+  const headline = medal ? (game.phase==='bronze' ? 'Топ-3' : 'Финал') :
+    previousSize+' '+icon('right')+' '+game.size;
+  splash.innerHTML=`<div class="splash-ticket"><small>${icon('tree')} ${modeLabel(mode)}</small><b>${headline}</b><strong>${label}</strong></div>`;
+  splash.hidden=false;
+  await new Promise(resolve=>{
+    const timer=setTimeout(resolve,1250);
+    splash.onclick=()=>{clearTimeout(timer);resolve();};
+  });
+  splash.hidden=true;
+  splash.onclick=null;
+}
+function showEpisodes(id,fromCatalog=false) {
   const show = byId[id];
   if (!show?.episodes) return;
   const episodes = [...show.episodes].sort((a,b)=>byId[a].date.localeCompare(byId[b].date));
-  openModal(escapeHTML(show.title),`<p>${escapeHTML(channels[show.channel])} · ${episodeLabel(episodes.length)} за 2026 год</p>
-    ${episodes.map(video=>entry(video,null)).join('')}
-    <div class="actions"><button class="yellow" data-do="close">Вернуться к выбору</button></div>`);
+  openModal(escapeHTML(show.title),`
+    ${fromCatalog?'<button class="back-list" data-do="catalog">'+icon('left')+'Все форматы</button>':''}
+    <p>${escapeHTML(channels[show.channel])} · ${collectionLabel(show)} · 2026</p>
+    <div class="total-metrics">Всего ${metrics(show,true)}</div>
+    <small>Данные YouTube на ${dateLabel(window.catalog.asOf)}</small>
+    ${episodes.map((video,i)=>entry(video,null,(show.series?'Часть ':'Выпуск ')+(i+1)+' · '+dateLabel(byId[video].date)+' · '+byId[video].duration)).join('')}
+    <div class="actions"><button class="yellow" data-do="${fromCatalog?'catalog':'close'}">${fromCatalog?'Все форматы':'Закрыть список'}</button></div>`);
 }
 function renderShow(card,side,id) {
   const {channel,title,episodes} = byId[id];
-  const count = episodeLabel(episodes.length);
+  const count = collectionLabel(byId[id]);
   card.innerHTML = `
-    <button class="pick" aria-label="Выбрать формат ${escapeHTML(title)}">
-      <span class="cover"><img src="${thumb(id)}" alt="" fetchpriority="high"></span>
+    <button class="pick" aria-label="Выбрать ${escapeHTML(title)}">
+      <span class="cover"><img src="${thumb(id)}" alt="" fetchpriority="high">${metrics(byId[id])}</span>
       <span class="info">
         <span class="byline">${avatar(channel)}${escapeHTML(channels[channel])}</span>
         <span class="title">${escapeHTML(title)}</span>
       </span>
     </button>
-    <button class="watch episodes" aria-label="Открыть выпуски шоу ${escapeHTML(title)}">${icon('stack')}${count}</button>`;
+    <button class="watch episodes" aria-label="${count} · ${escapeHTML(title)}">${icon('stack')}${count}</button>`;
   card.querySelector('.pick').onclick = () => play(side);
   card.querySelector('.episodes').onclick = () => showEpisodes(id);
 }
@@ -209,7 +263,7 @@ function renderCard(side) {
   const card = cards[side];
   const id = game.pair[side];
   if (id === card.dataset.id) return;
-  if (mode === 'formats') {
+  if (byId[id].episodes) {
     card.dataset.id = id;
     return renderShow(card,side,id);
   }
@@ -219,7 +273,7 @@ function renderCard(side) {
   card.dataset.id = id;
   card.innerHTML = `
     <button class="pick" aria-label="Выбрать: ${name} — ${escapeHTML(title)}">
-      <span class="cover"><img src="${thumb(id)}" alt="" fetchpriority="high"><span class="duration">${duration}</span></span>
+      <span class="cover"><img src="${thumb(id)}" alt="" fetchpriority="high">${metrics(byId[id])}<span class="duration">${duration}</span></span>
       <span class="info">
         <span class="byline" title="${dateLabel(date)}">${avatar(channel)}${name}</span>
         <span class="title">${escapeHTML(displayTitle)}</span>
@@ -240,6 +294,8 @@ function render() {
   const results = viewing || game.complete;
   document.body.classList.toggle('show-results',results);
   document.body.classList.toggle('show-formats',mode==='formats');
+  $('#catalogBar').hidden = results || mode!=='formats';
+  $('#catalogBar button').innerHTML = icon('stack')+'Все форматы · '+formatIds.length+icon('right');
   $('#subject').textContent = mode==='formats' ? 'формат' : 'видик';
   document.title = 'Лучший '+$('#subject').textContent+' ХАЗЯЕВОВ · 2026';
   $('#arena').setAttribute('aria-label',mode==='formats'?'Выбор формата':'Выбор ролика');
@@ -255,9 +311,10 @@ function render() {
   } else {
     cards.forEach((card, side) => renderCard(side));
     positionVS();
-    const label = mode==='formats' && game.size===16 ? '1/8 финала' : classic ? game.stage : game.place === 1 ? 'Раунд' : game.place+'-е место';
+    const label = classic ? game.stage : game.place === 1 ? 'Раунд' : game.place+'-е место';
     $('#counter').innerHTML = classic && game.total === 1 ? label :
-      `${label} ${label==='Раунд'?'':'· '}${game.round} <span>из ${game.total}</span>`;
+      classic ? `${label}<i class="pair-count">${game.round} <span>из ${game.total}</span></i>` :
+        `${label} ${label==='Раунд'?'':'· '}${game.round} <span>из ${game.total}</span>`;
     $('#bar i').style.width = 100 * game.round/game.total + '%';
     $('#bar').setAttribute('aria-valuemax',game.total);
     $('#bar').setAttribute('aria-valuenow',game.round);
@@ -274,7 +331,7 @@ async function play(action) {
   busy = true;
   const classic = isBracket(mode);
   const place = game.ranking.length;
-  const stage = game.stage;
+  const stage = game.stage, previousSize = game.size;
   const loser = action === 'skip' ? (game.champion === 1 ? 0 : 1) : 1 - action;
   const focus = cards.findIndex(c => c.contains(document.activeElement));
   ping(!game.queue.length);
@@ -302,12 +359,10 @@ async function play(action) {
       cards[loser].classList.add('in');
       if (classic) cards[1-loser].classList.add('in');
     }
-    if (classic && game.stage !== stage && game.advanced) {
-      notice('Без пары проходит ' + channels[byId[game.advanced].channel]);
-    }
+    if (classic && game.stage !== stage && animate) await stageTransition(previousSize);
     if (focus !== -1 && (classic || focus === loser)) cards[focus].querySelector('.pick').focus({preventScroll:true});
   }
-  if (animate && !awarded) await wait(275);
+  if (animate && !awarded && (!classic || game.stage===stage)) await wait(275);
   cards.forEach(c => c.classList.remove('changing','in'));
   busy = false;
 }
@@ -323,11 +378,15 @@ function undo() {
   window.scrollTo(0,0);
 }
 
+function episodeChip(v) {
+  return `<span class="episode-chip">${icon('stack')}${collectionLabel(v)}${icon('right')}</span>`;
+}
 function entry(id,rank,extra = '') {
   const v = byId[id];
-  return `<a class="entry" href="${url(id)}" target="_blank" rel="noopener noreferrer">
+  return `<a class="entry" ${itemLink(id)}>
     ${rank ? '<b>'+rank+'</b>' : ''}<img loading="lazy" src="${thumb(id)}" alt="">
-    <span>${escapeHTML(v.title)}<small>${escapeHTML(channels[v.channel])} · ${extra || (v.episodes ? episodeLabel(v.episodes.length) : dateLabel(v.date))}</small></span></a>`;
+    <span>${escapeHTML(v.title)}<small>${escapeHTML(channels[v.channel])} · ${extra || (v.episodes?'2026':dateLabel(v.date))}</small>
+    ${v.episodes?episodeChip(v):metrics(v,true)}</span>${icon(v.episodes?'right':'youtube')}</a>`;
 }
 function openModal(title,content) {
   $('#modalBody').innerHTML = `<h2 id="modalHeading">${title}</h2>` + content;
@@ -356,19 +415,19 @@ function rules() {
     `<a class="channel" href="https://www.youtube.com/channel/${id}/videos" target="_blank" rel="noopener noreferrer">${avatar(id)}${escapeHTML(name)}<span>${videos.filter(v=>v.channel===id).length}</span></a>`).join('');
   openModal('Как играть',`
     <p>Выбери ролик касанием или стрелками ← и →. «Смотреть» открывает YouTube без голоса. «Отменить» возвращает предыдущую пару.</p>
-    <p><b>Царь горы.</b> Победитель остаётся. За 103 сравнения выберешь первое место. Дальше за каждое место спорят проигравшие предыдущему победителю. Единственный претендент занимает место сразу. Пропуск откладывает соперника до конца очереди.</p>
-    <p><b>Классика.</b> Победители пар переходят в следующий этап. При нечётном числе участников один проходит без пары. Пропуск откладывает всю пару. После полуфиналов выбираешь третье место, потом победителя финала. В итоге получишь топ-4.</p>
-    <p><b>Форматы.</b> Выбирай шоу целиком. В сетке 16 форматов, у каждого одна карточка. Кнопка с числом выпусков откроет их список без голоса. Полуфиналы, матч за бронзу и финал определят топ-4. Результаты форматов в общем топе считаются отдельно.</p>
-    <details class="show-list"><summary>Все форматы (${formatIds.length})</summary>
-      ${window.shows.map(show=>`<button data-episodes="${show.id}">${avatar(byId[show.id].channel)}${escapeHTML(show.title)}<span>${show.episodes.length}</span></button>`).join('')}
-    </details>
+    <p><b>Царь горы.</b> Победитель остаётся. Для первого места нужно сделать ${ids.length-1} выборов. Части одной истории собраны в карточку. Дальше за каждое место спорят проигравшие предыдущему победителю. Единственный претендент занимает место сразу. Пропуск откладывает соперника до конца очереди.</p>
+    <p><b>Классика.</b> Победители пар переходят в следующий этап. Если пары делятся неровно, часть участников проходит дальше автоматически. Пропуск откладывает всю пару. После полуфиналов выбираешь третье место, потом победителя финала. В итоге получишь топ-4.</p>
+    <p><b>Форматы.</b> Выбирай шоу целиком. В сетке ${formatIds.length} формата, у каждого одна карточка. Кнопка с числом выпусков откроет их список без голоса. Полуфиналы, матч за бронзу и финал определят топ-4. Результаты форматов в общем топе считаются отдельно.</p>
+    <button data-do="catalog">${icon('stack')}Все форматы · ${formatIds.length}</button>
+    <p>На превью показаны просмотры и лайки на ${dateLabel(window.catalog.asOf)} Для форматов и историй из нескольких частей это сумма по всем роликам. В «Моём топе» нажми на число выпусков, чтобы открыть ссылки.</p>
     <p>При новом заходе ролики перемешиваются. Чтобы вернуться к сохранённой игре, нажми «Продолжить прошлую игру» до первого голоса. Все режимы сохраняются отдельно в этом браузере. В «Моём топе» нажми «Поделиться» и отправь ссылку другу. Ссылка содержит выбранные места и ник, если ты его указал. В «Классике» и «Форматах» друг также получит твою стартовую сетку.</p>
     <p><b>Общий топ.</b> Каждый выбор добавляет ролику победу в паре. Отдельно считаются первые места в играх. Пропуски не идут в зачёт. Отмена убирает голос. Для статистики на сервер отправляются режим и результат пары без ника.</p>
-    <h3>${ids.length} ролика · ${Object.keys(channels).length} каналов</h3>${list}
-    <small>Публичные ролики из вкладки «Видео» с 1 января по ${dateLabel(window.catalog.asOf)} Без Shorts и трансляций. Превью и аватарки взяты с каналов YouTube.</small>`);
+    <h3>${videos.length} видео · ${Object.keys(channels).length} каналов</h3>${list}
+    <small>Публичные ролики из вкладки «Видео» с 1 января по ${dateLabel(window.catalog.asOf)} Без Shorts и трансляций. Выпуски Коваля участвуют только в «Форматах». Превью и аватарки взяты с каналов YouTube.</small>`);
 }
 function exportRanking() {
-  const rows = game.ranking.map((id,i) => `${i+1}. ${byId[id].title}\n${channels[byId[id].channel]} · ${url(id)}`);
+  const rows = game.ranking.map((id,i) => `${i+1}. ${byId[id].title}\n${channels[byId[id].channel]}
+${(byId[id].episodes || [id]).map(vid=>byId[vid].title+' · '+url(vid)).join('\n')}`);
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob(['Лучший видик ХАЗЯЕВОВ · 2026\n\n'+rows.join('\n\n')],{type:'text/plain;charset=utf-8'}));
   a.download = 'Мой топ — ХАЗЯЕВА 2026.txt';
@@ -391,11 +450,15 @@ modal.addEventListener('click',event => {
 });
 document.addEventListener('click',event => {
   const show = event.target.closest('[data-episodes]')?.dataset.episodes;
-  if (show) return showEpisodes(show);
+  if (show) {
+    event.preventDefault();
+    return showEpisodes(show,!!event.target.closest('.full-list'));
+  }
   const size = event.target.closest('[data-size]')?.dataset.size;
   if (size) return startClassic(Number(size));
   const action = event.target.closest('[data-do]')?.dataset.do;
   switch (action) {
+    case 'catalog': showCatalog(); break;
     case 'choose': chooseClassic(); break;
     case 'previous': resumePrevious(); break;
     case 'oldClassic': resumePrevious('classic'); break;
@@ -435,6 +498,10 @@ initLeaderboard();
 startVotes();
 paintSound();
 render();
+if (!viewing && new URLSearchParams(location.search).get('list')==='1') {
+  showCatalog();
+  history.replaceState(null,'',location.pathname+'?mode=formats');
+}
 if (viewing) celebrate();
 else if (location.hash) notice('Не удалось прочитать топ. Проверь, целиком ли скопирована ссылка.');
 

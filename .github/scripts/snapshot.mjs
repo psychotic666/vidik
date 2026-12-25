@@ -3,7 +3,8 @@ import {runInNewContext} from 'node:vm';
 const live = 'https://vidik-hazyaev-2026.psssychoticcc.chatgpt.site';
 const file = 'ranking.json';
 const read = name => runInNewContext(readFileSync(name+'.js','utf8'),{window:{}});
-const videos = read('catalog').videos.map(v=>v.id);
+const data=read('catalog');
+const videos = [...data.videos.filter(v=>!v.formatsOnly),...data.groups].map(v=>v.id);
 const formats = read('formats').map(v=>v.id);
 async function get(url) {
   const res = await fetch(url,{signal:AbortSignal.timeout(12000),redirect:'error'});
