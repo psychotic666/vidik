@@ -190,11 +190,48 @@ function notice(text) {
   $('#notice').hidden = false;
   noticeTimer = setTimeout(() => $('#notice').hidden = true, 4500);
 }
+let cheerBuffer, cheerSource, cheerSequence = 0;
+function loadCheer() {
+  // Start loading during the first round, without delaying any selection.
+  return cheerBuffer ??= fetch('assets/champion-yay.mp3')
+    .then(res => {
+      if (!res.ok) throw Error('Audio unavailable');
+      return res.arrayBuffer();
+    })
+    .then(bytes => audio.decodeAudioData(bytes))
+    .catch(() => { cheerBuffer = null; return null; });
+}
+function stopCheer() {
+  ++cheerSequence;
+  if (cheerSource) {
+    cheerSource.stop();
+    cheerSource = null;
+  }
+}
+async function cheer() {
+  if (!sound) return;
+  stopCheer();
+  const seq = cheerSequence;
+  try {
+    audio ??= new AudioContext();
+    if (audio.state !== 'running') await audio.resume();
+    const buffer = await loadCheer();
+    if (!sound || seq !== cheerSequence) return;
+    if (!buffer) return ping(true);
+    const source = audio.createBufferSource();
+    source.buffer = buffer;
+    source.connect(audio.destination);
+    source.onended = () => { if (cheerSource === source) cheerSource = null; };
+    cheerSource = source;
+    source.start(audio.currentTime + (reduceMotion.matches ? 0 : 0.13));
+  } catch { /* The result remains available without audio. */ }
+}
 function ping(high = false) {
   if (!sound) return;
   try {
     audio ??= new AudioContext();
-    if (audio.state === 'suspended') audio.resume();
+    if (audio.state === 'suspended') audio.resume().catch(()=>{});
+    if (!cheerBuffer) loadCheer();
     const osc = audio.createOscillator(), gain = audio.createGain(), now = audio.currentTime;
     osc.frequency.setValueAtTime(high ? 660 : 375,now);
     osc.frequency.exponentialRampToValueAtTime(high ? 980 : 540,now+.08);
@@ -292,6 +329,7 @@ function render() {
   $('#notice').hidden = true;
   const classic = isBracket(mode);
   const results = viewing || game.complete;
+  if (!results && cheerBuffer) stopCheer();
   document.body.classList.toggle('show-results',results);
   document.body.classList.toggle('show-formats',mode==='formats');
   $('#catalogBar').hidden = results || mode!=='formats';
@@ -334,10 +372,13 @@ async function play(action) {
   const stage = game.stage, previousSize = game.size;
   const loser = action === 'skip' ? (game.champion === 1 ? 0 : 1) : 1 - action;
   const focus = cards.findIndex(c => c.contains(document.activeElement));
-  ping(!game.queue.length);
+  const lastPair = !game.queue.length;
   const pair = game.pair.slice();
   game.act(action);
-  if (action !== 'skip') countVote(pair[action],pair[1-action],place === 0 && game.ranking.length > 0);
+  const firstPlace = place === 0 && game.ranking.length > 0;
+  if (firstPlace) cheer();
+  else ping(lastPair);
+  if (action !== 'skip') countVote(pair[action],pair[1-action],firstPlace);
   save();
   const animate = !reduceMotion.matches;
   if (animate) {
@@ -438,7 +479,7 @@ $('#hill').onclick = () => selectMode('hill');
 $('#classic').onclick = chooseClassic;
 $('#formats').onclick = () => selectMode('formats');
 $('#top').onclick = showTop;
-$('#sound').onclick = () => { sound = !sound; paintSound(); save(); ping(); };
+$('#sound').onclick = () => { sound = !sound; paintSound(); save(); if (sound) ping(); else stopCheer(); };
 $('#rules').onclick = rules;
 $('#undo').onclick = undo;
 $('#skip').onclick = () => play('skip');
